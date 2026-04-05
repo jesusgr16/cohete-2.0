@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PROPULSOR — Simulador de Combustión Pro</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- HUD corners -->
+<div class="hc tl"></div>
+<div class="hc tr"></div>
+<div class="hc bl"></div>
+<div class="hc br"></div>
+
+<!-- Background layers -->
+<canvas id="starCanvas"></canvas>
+<div class="nebula"></div>
+<div class="scanlines"></div>
+
+<!-- Ticker -->
+<div class="ticker-bar">
+  <div class="ticker-inner" id="tickerContent"></div>
+</div>
+
+<div class="page">
+
+  <!-- ── HEADER ── -->
+  <div class="header">
+    <div>
+      <div class="mission-tag">Misión FÍSICA-001 · Propulsión por Combustión</div>
+      <h1>PROPULSOR</h1>
+      <div class="h1-sub">ROCKET COMBUSTION SIMULATOR</div>
+      <div class="header-sub">Tsiolkovsky · Flujo Másico · Ecuaciones Diferenciales</div>
+    </div>
+    <div class="status-group">
+      <div class="status-pill">
+        <div class="status-dot"></div>SISTEMA ACTIVO
+      </div>
+      <div class="build-tag">BUILD v3.0 · 2026</div>
+    </div>
+  </div>
+
+  <!-- ── METRIC CARDS ── -->
+  <div class="cards">
+    <div class="card hi">
+      <div class="lbl">Velocidad Δv</div>
+      <div class="val" id="cv">0</div>
+      <div class="unit">m / s</div>
+      <div class="card-bar"><div class="card-bar-fill" id="barV" style="width:0%"></div></div>
+    </div>
+    <div class="card">
+      <div class="lbl">Desplazamiento</div>
+      <div class="val" id="cd">0</div>
+      <div class="unit">m</div>
+      <div class="card-bar"><div class="card-bar-fill" id="barD" style="width:0%;background:linear-gradient(90deg,#4f7cff,#7b5fff)"></div></div>
+    </div>
+    <div class="card grn">
+      <div class="lbl">Masa actual m(t)</div>
+      <div class="val" id="cm">—</div>
+      <div class="unit">kg</div>
+      <div class="card-bar"><div class="card-bar-fill" id="barM" style="width:100%"></div></div>
+    </div>
+    <div class="card hot">
+      <div class="lbl">Empuje F</div>
+      <div class="val" id="ct">0</div>
+      <div class="unit">N</div>
+      <div class="card-bar"><div class="card-bar-fill" id="barT" style="width:0%"></div></div>
+    </div>
+  </div>
+
+  <!-- ── BUTTONS ── -->
+  <div class="btn-row">
+    <button class="btn primary" id="startBtn" onclick="toggleSim()">▶  INICIAR</button>
+    <button class="btn danger"  onclick="reset()">↺  REINICIAR</button>
+    <div class="sim-time" id="simTimeEl">T+ <span>00:00</span></div>
+  </div>
+
+  <!-- ── MAIN GRID ── -->
+  <div class="main-grid">
+
+    <!-- ROCKET PANEL -->
+    <div class="rocket-panel" id="rocketPanel">
+      <div class="rocket-glow-floor"></div>
+      <div class="rlbl">VEHÍCULO</div>
+
+      <!-- ═══ ROCKET SVG ═══ -->
+      <svg width="120" height="210" viewBox="0 0 120 215" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <!-- Body gradients -->
+          <linearGradient id="bodyGrad" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%"   stop-color="#10153a"/>
+            <stop offset="30%"  stop-color="#252e6a"/>
+            <stop offset="55%"  stop-color="#3d4d99"/>
+            <stop offset="80%"  stop-color="#252e6a"/>
+            <stop offset="100%" stop-color="#10153a"/>
+          </linearGradient>
+          <linearGradient id="noseGrad" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%"   stop-color="#1a2155"/>
+            <stop offset="45%"  stop-color="#4a5ab8"/>
+            <stop offset="100%" stop-color="#1a2155"/>
+          </linearGradient>
+          <linearGradient id="finGrad" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%"   stop-color="#0d1230"/>
+            <stop offset="50%"  stop-color="#212a60"/>
+            <stop offset="100%" stop-color="#0d1230"/>
+          </linearGradient>
+          <linearGradient id="nozzleGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%"   stop-color="#1a1f3a"/>
+            <stop offset="100%" stop-color="#060810"/>
+          </linearGradient>
+          <!-- Engine glow -->
+          <radialGradient id="engineGlowGrad" cx="50%" cy="50%" r="50%">
+            <stop offset="0%"   stop-color="#ff9c30" stop-opacity="0.9"/>
+            <stop offset="60%"  stop-color="#ff5c1a" stop-opacity="0.5"/>
+            <stop offset="100%" stop-color="#ff1a00" stop-opacity="0"/>
+          </radialGradient>
+          <!-- Flame gradients -->
+          <linearGradient id="flameCore" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%"   stop-color="#ffffff" stop-opacity="1"/>
+            <stop offset="12%"  stop-color="#fffaaa" stop-opacity="1"/>
+            <stop offset="35%"  stop-color="#ffcc00" stop-opacity="1"/>
+            <stop offset="65%"  stop-color="#ff6600" stop-opacity="0.9"/>
+            <stop offset="100%" stop-color="#cc1100" stop-opacity="0.6"/>
+          </linearGradient>
+          <linearGradient id="flameSide" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%"   stop-color="#ffe060" stop-opacity="0.9"/>
+            <stop offset="100%" stop-color="#ff3300" stop-opacity="0"/>
+          </linearGradient>
+          <linearGradient id="exhaustGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%"   stop-color="#aaaaaa" stop-opacity="0.4"/>
+            <stop offset="100%" stop-color="#555555" stop-opacity="0"/>
+          </linearGradient>
+          <filter id="flameBlur"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+          <filter id="engineBlur"><feGaussianBlur stdDeviation="8"/></filter>
+          <filter id="edgeGlow"><feGaussianBlur stdDeviation="1.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        </defs>
+
+        <!-- ── ENGINE GLOW ── -->
+        <ellipse id="engineGlow" cx="60" cy="170" rx="28" ry="16"
+          fill="url(#engineGlowGrad)" filter="url(#engineBlur)" opacity="0.6"/>
+
+        <!-- ── EXHAUST PLUMES (behind rocket) ── -->
+        <ellipse class="exhaust-p ep1" cx="60" cy="185" rx="12" ry="20"
+          fill="url(#exhaustGrad)" filter="url(#flameBlur)" opacity="0.5"/>
+        <ellipse class="exhaust-p ep2" cx="54" cy="188" rx="7"  ry="14"
+          fill="url(#exhaustGrad)" filter="url(#flameBlur)" opacity="0.4"/>
+        <ellipse class="exhaust-p ep3" cx="66" cy="188" rx="7"  ry="14"
+          fill="url(#exhaustGrad)" filter="url(#flameBlur)" opacity="0.4"/>
+
+        <!-- ── FLAME GROUP ── -->
+        <g id="flameGroup">
+          <!-- side flames -->
+          <ellipse cx="50" cy="176" rx="7"  ry="18" fill="url(#flameSide)"
+            style="animation:flame-side .55s ease-in-out infinite" filter="url(#flameBlur)" opacity="0.75"/>
+          <ellipse cx="70" cy="176" rx="7"  ry="18" fill="url(#flameSide)"
+            style="animation:flame-side .7s ease-in-out infinite .2s" filter="url(#flameBlur)" opacity="0.75"/>
+          <!-- core flame -->
+          <ellipse cx="60" cy="185" rx="11" ry="28" fill="url(#flameCore)" filter="url(#flameBlur)"/>
+          <!-- inner bright core -->
+          <ellipse cx="60" cy="168" rx="4"  ry="8"  fill="#ffffff" opacity="0.92"/>
+          <ellipse cx="60" cy="173" rx="2.5" ry="5" fill="#ffffff" opacity="0.8"/>
+        </g>
+
+        <!-- ── FINS ── -->
+        <polygon points="38,125 18,165 38,157" fill="url(#finGrad)"
+          stroke="rgba(99,140,255,0.22)" stroke-width="0.5"/>
+        <polygon points="82,125 102,165 82,157" fill="url(#finGrad)"
+          stroke="rgba(99,140,255,0.22)" stroke-width="0.5"/>
+        <!-- fin detail lines -->
+        <line x1="38" y1="135" x2="22" y2="160" stroke="rgba(99,140,255,0.1)" stroke-width="0.5"/>
+        <line x1="82" y1="135" x2="98" y2="160" stroke="rgba(99,140,255,0.1)" stroke-width="0.5"/>
+
+        <!-- ── NOZZLE ── -->
+        <path d="M48,152 L42,168 L78,168 L72,152 Z"
+          fill="url(#nozzleGrad)" stroke="rgba(99,140,255,0.25)" stroke-width="0.5"/>
+        <path d="M50,152 L45,164 L75,164 L70,152 Z"
+          fill="#030408" opacity="0.8"/>
+        <!-- nozzle inner rim -->
+        <ellipse cx="60" cy="168" rx="14" ry="2.5" fill="#050810" stroke="rgba(99,140,255,0.18)" stroke-width="0.5"/>
+
+        <!-- ── ROCKET BODY ── -->
+        <rect x="40" y="60" width="40" height="96" rx="3"
+          fill="url(#bodyGrad)" stroke="rgba(99,140,255,0.2)" stroke-width="0.5"/>
+
+        <!-- Body accent stripes -->
+        <rect x="40" y="78"  width="40" height="2.5" fill="rgba(99,140,255,0.35)" rx="1"/>
+        <rect x="40" y="110" width="40" height="1.5" fill="rgba(99,140,255,0.2)"  rx="0.5"/>
+        <rect x="40" y="130" width="40" height="1"   fill="rgba(99,140,255,0.15)" rx="0.5"/>
+
+        <!-- Body panel lines (vertical) -->
+        <line x1="52" y1="65" x2="52" y2="148" stroke="rgba(99,140,255,0.12)" stroke-width="0.5"/>
+        <line x1="68" y1="65" x2="68" y2="148" stroke="rgba(99,140,255,0.12)" stroke-width="0.5"/>
+
+        <!-- ── NOSE CONE ── -->
+        <path d="M60,8 Q65,30 72,60 L48,60 Q55,30 60,8 Z"
+          fill="url(#noseGrad)" stroke="rgba(99,140,255,0.28)" stroke-width="0.5"/>
+        <!-- nose tip glow -->
+        <ellipse cx="60" cy="12" rx="2.5" ry="4" fill="rgba(0,229,255,0.35)" filter="url(#edgeGlow)"/>
+
+        <!-- ── PORTHOLE WINDOW ── -->
+        <circle cx="60" cy="76" r="10" fill="#050810" stroke="rgba(0,229,255,0.55)" stroke-width="1"/>
+        <circle cx="60" cy="76" r="7.5" fill="rgba(0,229,255,0.07)"/>
+        <!-- window reflection -->
+        <ellipse cx="56" cy="72" rx="3.5" ry="2.5" fill="rgba(0,229,255,0.55)" opacity="0.6"
+          transform="rotate(-25, 56, 72)"/>
+        <circle cx="63" cy="78" r="1.2" fill="rgba(0,229,255,0.3)"/>
+
+        <!-- ── MISSION BADGE ── -->
+        <rect x="46" y="90" width="28" height="14" rx="2"
+          fill="rgba(0,0,0,0.4)" stroke="rgba(99,140,255,0.2)" stroke-width="0.5"/>
+        <text x="60" y="100" text-anchor="middle"
+          fill="rgba(99,140,255,0.7)" font-family="'Space Mono',monospace" font-size="6" font-weight="700"
+          letter-spacing="1">NASA-001</text>
+
+        <!-- ── EDGE HIGHLIGHT ── -->
+        <line x1="40" y1="62" x2="40" y2="150" stroke="rgba(150,180,255,0.12)" stroke-width="1"/>
+        <line x1="80" y1="62" x2="80" y2="150" stroke="rgba(0,0,0,0.3)"       stroke-width="1"/>
+      </svg>
+      <!-- ═══ END ROCKET SVG ═══ -->
+
+      <div class="rlbl">COMBUSTIBLE</div>
+      <div class="fuel-container">
+        <div class="fuel-track"><div id="fuelFill"></div></div>
+        <div class="fuel-labels">
+          <span>100</span>
+          <span>50</span>
+          <span>0</span>
+        </div>
+      </div>
+      <div class="fuel-pct" id="fuelPct">100%</div>
+
+      <div class="burn-bar-wrap">
+        <div class="burn-bar-label">
+          <span>QUEMADO</span><span id="burnPct">0%</span>
+        </div>
+        <div class="burn-bar-track"><div id="burnBar"></div></div>
+      </div>
+    </div><!-- /rocket-panel -->
+
+    <!-- RIGHT SIDE -->
+    <div style="display:flex;flex-direction:column;gap:10px">
+
+      <!-- Sub-stats row -->
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
+        <div style="background:var(--panel);border:0.5px solid var(--border);border-radius:12px;padding:12px 14px">
+          <div style="font-family:var(--mono);font-size:8px;letter-spacing:0.18em;color:var(--text3);margin-bottom:6px">EMPUJE MÁX</div>
+          <div style="font-family:var(--mono);font-size:16px;font-weight:700;color:var(--fire2)" id="ctmax">0</div>
+          <div style="font-family:var(--mono);font-size:8px;color:var(--text3);margin-top:2px">N</div>
+        </div>
+        <div style="background:var(--panel);border:0.5px solid var(--border);border-radius:12px;padding:12px 14px">
+          <div style="font-family:var(--mono);font-size:8px;letter-spacing:0.18em;color:var(--text3);margin-bottom:6px">TIEMPO QUEMA</div>
+          <div style="font-family:var(--mono);font-size:16px;font-weight:700;color:var(--accent2)" id="burnTime">—</div>
+          <div style="font-family:var(--mono);font-size:8px;color:var(--text3);margin-top:2px">segundos</div>
+        </div>
+        <div style="background:var(--panel);border:0.5px solid var(--border);border-radius:12px;padding:12px 14px">
+          <div style="font-family:var(--mono);font-size:8px;letter-spacing:0.18em;color:var(--text3);margin-bottom:6px">Isp TEÓRICO</div>
+          <div style="font-family:var(--mono);font-size:16px;font-weight:700;color:var(--green)" id="ispVal">255</div>
+          <div style="font-family:var(--mono);font-size:8px;color:var(--text3);margin-top:2px">s</div>
+        </div>
+      </div>
+
+      <!-- CONTROLS -->
+      <div class="ctrl-panel">
+        <div class="panel-title">
+          <div class="pt-dot"></div>Parámetros del sistema
+        </div>
+        <div class="controls-grid">
+          <div class="ctrl">
+            <div class="lbl-row">
+              <span class="name">MASA INICIAL m₀</span>
+              <span class="vtag" id="lm0">5000 kg</span>
+            </div>
+            <input type="range" min="1000" max="20000" value="5000" step="500" id="m0"
+              oninput="updateLabel('lm0',this.value+' kg');reset()">
+          </div>
+          <div class="ctrl">
+            <div class="lbl-row">
+              <span class="name">COMBUSTIBLE mf</span>
+              <span class="vtag" id="lmf">3000 kg</span>
+            </div>
+            <input type="range" min="500" max="15000" value="3000" step="500" id="mf"
+              oninput="updateLabel('lmf',this.value+' kg');reset()">
+          </div>
+          <div class="ctrl">
+            <div class="lbl-row">
+              <span class="name">EXHAUST ve</span>
+              <span class="vtag" id="lve">2500 m/s</span>
+            </div>
+            <input type="range" min="1000" max="4500" value="2500" step="100" id="ve"
+              oninput="updateLabel('lve',this.value+' m/s');document.getElementById('ispVal').textContent=Math.round(this.value/9.81);reset()">
+          </div>
+          <div class="ctrl">
+            <div class="lbl-row">
+              <span class="name">FLUJO MÁSICO ṁ</span>
+              <span class="vtag" id="lmd">50 kg/s</span>
+            </div>
+            <input type="range" min="5" max="300" value="50" step="5" id="md"
+              oninput="updateLabel('lmd',this.value+' kg/s');reset()">
+          </div>
+        </div>
+      </div>
+
+      <!-- CHARTS -->
+      <div class="charts-row">
+        <div class="chart-box">
+          <div class="chart-title"><div class="ct-dot"></div>Masa m(t) vs Tiempo</div>
+          <div style="position:relative;height:130px"><canvas id="massChart"></canvas></div>
+        </div>
+        <div class="chart-box">
+          <div class="chart-title"><div class="ct-dot"></div>Velocidad Δv vs Tiempo</div>
+          <div style="position:relative;height:130px"><canvas id="velChart"></canvas></div>
+        </div>
+      </div>
+
+    </div><!-- /right side -->
+  </div><!-- /main-grid -->
+
+  <!-- ── EQUATIONS ── -->
+  <div class="eq-section">
+    <div class="panel-title"><div class="pt-dot"></div>Modelo matemático</div>
+    <div class="eq-grid">
+      <div class="eq-item">
+        <div class="eq-name">Ecuación de Tsiolkovsky</div>
+        <div class="eq-formula">Δv = ve · ln(m₀/m)</div>
+        <div class="eq-desc">Variación de velocidad según la razón de masas inicial y actual del vehículo.</div>
+      </div>
+      <div class="eq-item">
+        <div class="eq-name">Masa del sistema</div>
+        <div class="eq-formula">m(t) = m₀ − ṁ · t</div>
+        <div class="eq-desc">Masa del cohete. Decrece linealmente al consumirse el propelente a tasa ṁ.</div>
+      </div>
+      <div class="eq-item">
+        <div class="eq-name">Fuerza de empuje</div>
+        <div class="eq-formula">F = ṁ · ve</div>
+        <div class="eq-desc">Empuje generado en Newtons. Producto del flujo másico y la velocidad de exhaust.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── INFO ── -->
+  <div class="info-section">
+    <div class="info-card">
+      <h3><span class="ic-dot"></span>¿Qué es un propulsor?</h3>
+      <p>Un motor de cohete genera empuje expulsando gases a alta velocidad. La combustión libera energía que acelera los gases por la tobera convergente-divergente. Por la 3ª Ley de Newton el cohete es empujado en dirección opuesta.</p>
+    </div>
+    <div class="info-card">
+      <h3><span class="ic-dot"></span>Razón de masa</h3>
+      <p>La masa disminuye al ritmo ṁ (kg/s). A mayor razón m₀/m_seco mayor Δv obtenida. Esta "razón de masa" es la clave del diseño de cohetes multietapa: cada etapa descartada reduce la masa inerte.</p>
+    </div>
+    <div class="info-card">
+      <h3><span class="ic-dot"></span>Aplicaciones reales</h3>
+      <ul>
+        <li>Cohetes espaciales (Falcon 9, Ariane 6, SLS)</li>
+        <li>Cálculo de delta-v para maniobras orbitales</li>
+        <li>Optimización propelente vs carga útil</li>
+        <li>Sistemas de maniobra satelital (RCS)</li>
+      </ul>
+    </div>
+    <div class="info-card">
+      <h3><span class="ic-dot"></span>Impulso específico (Isp)</h3>
+      <p>Isp = ve / g₀ mide la eficiencia del motor en segundos. Un motor H₂ + O₂ alcanza ~450 s. Los motores iónicos superan los 3000 s con bajo empuje. Tsiolkovsky conecta el Isp con la capacidad total de maniobra.</p>
+    </div>
+  </div>
+
+  <!-- ── FOOTER ── -->
+  <div class="footer">
+    <span>PROPULSOR · SIMULADOR DE COMBUSTIÓN v3.0</span>
+    <span>TSIOLKOVSKY 1903 · FÍSICA ESPACIAL</span>
+  </div>
+
+</div><!-- /page -->
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
